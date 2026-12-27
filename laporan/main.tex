@@ -1,0 +1,331 @@
+\documentclass[conference,a4paper]{IEEEtran}
+\usepackage[T1]{fontenc}\usepackage[utf8]{inputenc}
+\usepackage{amsmath,graphicx,array,caption,cite,url}
+\captionsetup{font=footnotesize}
+\title{AirScope Jakarta: Sistem Klasterisasi, Klasifikasi ISPU, dan Prediksi PM2.5}
+\author{\IEEEauthorblockN{Muhammad Shofwan Raditya}\IEEEauthorblockA{101032400091 }\and\IEEEauthorblockN{Reynadi Andreas Presley}\IEEEauthorblockA{101032400028 }\and\IEEEauthorblockN{Deo Prima Listiono}\IEEEauthorblockA{101032400015 }}
+\renewcommand{\refname}{Referensi}
+\renewcommand{\figurename}{Gambar}
+\renewcommand{\tablename}{Tabel}
+\begin{document}\maketitle\sloppy
+\section{Deskripsi Masalah}
+Pencemaran udara di Jakarta diperkirakan berkaitan dengan lebih dari 10.000 kematian per tahun \cite{syuhada2023}. Kualitas udaranya dilaporkan setiap hari dalam Indeks Standar Pencemar Udara (ISPU), yang diatur dalam Permen LHK Nomor 14 Tahun 2020 \cite{permenlhk14}. Angka harian dari enam polutan di lima stasiun sulit dibaca polanya secara langsung. Sensor PM2.5 juga dapat kosong pada hari tertentu; pada data ini terdapat 40 nilai PM2.5 kosong setelah pembersihan label.
+
+Masukan sistem adalah indeks PM10, PM2.5, SO2, CO, O3, dan NO2. Keluarannya ada tiga: (1) klaster pola polutan, (2) kategori ISPU (BAIK, SEDANG, TIDAK SEHAT), dan (3) perkiraan indeks PM2.5. Pengguna yang dituju adalah pengelola stasiun pemantau, peneliti lingkungan, dan masyarakat. Klasterisasi cocok karena pola polutan tidak memiliki label, klasifikasi dapat dipakai karena kategori sudah berlabel, dan regresi cocok karena PM2.5 bernilai kontinu.
+
+Perlu dicatat sejak awal: kategori ISPU mengikuti indeks polutan yang paling tinggi (parameter pencemar kritis), sehingga klasifikasi ini sebenarnya dapat diselesaikan dengan aturan. Tugas klasifikasi di sini dipakai untuk menguji seberapa baik Naive Bayes dan KNN mempelajari aturan tersebut dari data, bukan untuk menggantikannya.
+
+\subsection{Penelitian Terkait}
+\textbf{Klasifikasi.} Tabel~\ref{tab:terkait} merangkum delapan studi klasifikasi ISPU Jakarta. Selain itu, Riansyah melaporkan akurasi KNN 0,95--0,96 dan Naive Bayes 0,83--0,88 sebelum dan saat PPKM \cite{riansyah2023}, sedangkan Syahira dan Arianto memperoleh akurasi KNN 99\% pada data Yogyakarta \cite{syahira2024}. Angka-angka ini tidak dapat dibandingkan langsung karena periode, fitur, dan cara pembagian datanya berbeda.
+
+\textbf{Klastering.} Razan dkk. memakai K-Means pada data 2010--2023 dan memperoleh tiga klaster \cite{razan2025}. Azzahra dkk. memakai CLARANS pada data 2023--2024 per wilayah dan tahun, dengan silhouette rata-rata 0,64 setelah reduksi dimensi UMAP \cite{azzahra2025}. Keduanya tidak memakai PM2.5 sebagai fitur.
+
+\textbf{Prediksi PM2.5.} Perdana dan Muklason meramalkan indeks PM2.5 Jakarta dengan ARIMAX-LSTM dan data cuaca (RMSE 20,51) \cite{perdana2023}. Istiana dkk. menemukan bahwa PM2.5 Jakarta paling kuat terkait dengan PM10, serta berkorelasi negatif dengan curah hujan, kelembapan, dan kecepatan angin \cite{istiana2023}. Di Uganda, menambahkan PM2.5 satu hari sebelumnya meningkatkan akurasi regresi linier berganda \cite{wabinyai2026}.
+
+\begin{table*}[tp]\centering\caption{Studi Klasifikasi ISPU Jakarta yang Ditelusuri}\label{tab:terkait}\scriptsize\setlength{\tabcolsep}{3pt}
+\begin{tabular}{|l|>{\raggedright\arraybackslash}p{0.19\textwidth}|>{\raggedright\arraybackslash}p{0.15\textwidth}|>{\raggedright\arraybackslash}p{0.19\textwidth}|>{\raggedright\arraybackslash}p{0.24\textwidth}|}
+\hline
+\textbf{Studi} & \textbf{Data} & \textbf{Pembagian data} & \textbf{Hasil utama} & \textbf{Perlakuan PM2.5 dan kolom max} \\ \hline
+Umri dkk. \cite{umri2021} & 2017--Juni 2020; 6.536 baris & 10-fold CV & KNN 97,55\%; NB 91,89\% & Tanpa PM2.5; max tidak dipakai \\ \hline
+Purwanto dan Honggara \cite{purwanto2022} & 2020 & 10-fold CV & NB 91,16\% & Tanpa PM2.5; akurasi turun hingga 66,7\% saat max dan critical ikut dipakai \\ \hline
+Nurdalia dkk. \cite{nurdalia2023} & 2021; 365 baris & 80:20 (73 uji) & NB 91,78\%; KNN 87,67\% & Memakai PM2.5 \\ \hline
+Irwansyah dkk. \cite{irwansyah2023} & 244 baris & 70:30 (73 uji) & DT 95,89\%; NB 93,15\%; KNN 91,78\% & Tanpa PM2.5; max dan critical dipakai sebagai atribut \\ \hline
+Supardi \cite{supardi2024} & 2014--2019; 6.556 baris & 80:20 & KNN 98\%; ANN 97\% & Tanpa PM2.5; critical dihapus, max dipertahankan \\ \hline
+Putra \cite{putra2026} & Januari 2024--Mei 2025; 2.570 baris & 10-fold CV & RF 97\%; KNN 94\%; NB 88\% & Lima polutan tanpa PM2.5 \\ \hline
+Hadi dkk. \cite{hadi2026} & Januari 2024--November 2025; 2.864 baris & 80:20 & DT 99,13\% & Enam polutan termasuk PM2.5; max tidak dipakai \\ \hline
+Yovela dkk. \cite{yovela2026} & 2010--2025; 5.531 baris & 80:20 dan 5-fold CV & RF 95,03\% (F1-macro 95,55\%) & Lima polutan; PM2.5 dihapus karena 72,61\% kosong \\ \hline
+\end{tabular}\end{table*}
+
+\subsection{Celah Penelitian}
+Dari studi tersebut terlihat empat celah.
+\begin{enumerate}
+\item \textbf{Tidak ada pembanding berupa aturan.} Label ISPU diturunkan dari indeks tertinggi, tetapi pada teks yang kami baca tidak ada studi di Tabel~\ref{tab:terkait} yang membandingkan modelnya dengan aturan nilai maksimum. Akurasi tinggi karena itu sulit ditafsirkan. Contohnya, pohon keputusan Hadi dkk. memakai ambang PM2.5 50,5 dan 100,5 \cite{hadi2026}, yaitu batas kategori ISPU itu sendiri.
+\item \textbf{Perlakuan kolom max tidak seragam.} Dua studi mempertahankannya sebagai atribut \cite{irwansyah2023,supardi2024}. Pada Irwansyah dkk., pohon keputusannya bahkan hanya memisahkan data dengan max di atas atau di bawah 100,5 \cite{irwansyah2023}. Memakai fitur yang memuat jawaban termasuk kebocoran data, yang dapat membuat hasil terlalu optimistis \cite{kapoor2023}.
+\item \textbf{PM2.5 sering tidak dipakai.} Enam dari delapan studi klasifikasi dan kedua studi klastering tidak memakai PM2.5, padahal pada data kami PM2.5 adalah parameter kritis pada 87,7\% baris.
+\item \textbf{Perbandingan KNN dan Naive Bayes belum konsisten.} KNN lebih baik pada \cite{umri2021,riansyah2023,putra2026}, tetapi Naive Bayes lebih baik pada \cite{nurdalia2023,irwansyah2023}, yang masing-masing hanya memakai 73 data uji. Sebagian besar studi hanya melaporkan satu pembagian data atau k-fold CV, sedangkan kinerja pada periode waktu yang terpisah jarang dilaporkan secara eksplisit, padahal pembagian acak pada data yang berstruktur waktu dapat meremehkan galat \cite{roberts2017}.
+\end{enumerate}
+
+Laporan ini tidak mengusulkan algoritma baru. Kontribusinya adalah menguji celah tersebut pada data 2024--2025: memakai keenam polutan termasuk PM2.5 tanpa kolom max, membandingkan KNN dan Naive Bayes pada 10 seed dan terhadap aturan nilai maksimum, serta menguji regresi PM2.5 terhadap baseline persistensi dan pembagian waktu. Penelusuran pustaka ini tidak sistematis (OpenAlex dan pencarian web, Desember 2026), dan beberapa artikel hanya terbaca sebagian, sehingga celah di atas berlaku untuk studi yang ditelusuri saja.
+
+\section{Solusi Berbasis Pembelajaran Mesin}
+\subsection{Dataset}
+Dataset: Data ISPU di Provinsi DKI Jakarta, Dinas Lingkungan Hidup DKI Jakarta (Satu Data Jakarta), Januari 2024 sampai November 2025 \cite{dlh_ispu}, dari lima stasiun: DKI1 Bundaran HI, DKI2 Kelapa Gading, DKI3 Jagakarsa, DKI4 Lubang Buaya, dan DKI5 Kebon Jeruk. Notebook dan validasi.py memuat data dari salinan di Google Sheets \cite{ispu_sheets}; isinya sama persis dengan salinan publik lain \cite{ispu_github}. Data mentah berisi 3.501 baris dan 13 kolom; setelah dibersihkan tersisa 3.069 baris. Enam fitur numeriknya adalah indeks (bukan konsentrasi) PM10, PM2.5, SO2, CO, O3, dan NO2.
+
+Kelasnya tidak seimbang: SEDANG 2.411 (78,6\%), BAIK 341 (11,1\%), dan TIDAK SEHAT 317 (10,3\%). Karena itu F1-macro, yang memberi bobot sama pada setiap kelas \cite{sokolova2009}, dipakai sebagai metrik utama. PM2.5 menjadi parameter pencemar kritis pada 2.691 baris atau 87,7\% (Gambar~\ref{fig:distribusi}). Korelasi antar polutan yang paling kuat adalah PM10--PM2.5, yaitu 0,69 (Gambar~\ref{fig:korelasi}). Rata-rata bulanan PM2.5 naik dan turun dengan pola yang mirip di kelima stasiun dan lebih tinggi di pertengahan tahun (Gambar~\ref{fig:bulanan}), sejalan dengan temuan bahwa partikulat di Jakarta naik pada musim kemarau \cite{kusumaningtyas2021}.
+
+\begin{figure*}[tp]\centering\includegraphics[width=0.34\textwidth]{img/kategori.png}\hfil\includegraphics[width=0.34\textwidth]{img/parameter_kritis.png}\caption{Jumlah data per kategori ISPU (kiri) dan parameter pencemar kritis (kanan)}\label{fig:distribusi}\end{figure*}
+\begin{center}\includegraphics[width=\columnwidth]{img/korelasi.png}\captionof{figure}{Korelasi antar polutan}\label{fig:korelasi}\end{center}
+\begin{figure*}[tp]\centering\includegraphics[width=0.75\textwidth]{img/pm25_bulanan.png}\caption{Rata-rata bulanan indeks PM2.5 per stasiun}\label{fig:bulanan}\end{figure*}
+\begin{center}\begin{minipage}{\columnwidth}\centering\captionof{table}{Pemeriksaan Kualitas Data}\scriptsize\setlength{\tabcolsep}{2pt}
+\begin{tabular}{|>{\raggedright\arraybackslash}p{\dimexpr 0.600\columnwidth-2\tabcolsep-1pt}|>{\raggedright\arraybackslash}p{\dimexpr 0.400\columnwidth-2\tabcolsep-1pt}|}
+\hline
+\textbf{Temuan} & \textbf{Penanganan} \\ \hline
+21 baris tanpa kategori; satu di antaranya bertanggal mustahil (31 September 2025) & Dihapus \\ \hline
+21 baris label tidak sesuai nilai max & Dihapus \\ \hline
+SANGAT TIDAK SEHAT hanya 1 baris & Ikut terhapus karena barisnya tidak lengkap \\ \hline
+Nilai kosong: PM10 243, PM2.5 40, SO2 35, CO 29, O3 25, NO2 48, parameter kritis 44 & 390 baris tidak lengkap dihapus \\ \hline
+Duplikat baris mentah dan stasiun--tanggal: 0 & Tidak perlu \\ \hline
+Kolom max membocorkan label & Tidak dipakai sebagai fitur \\ \hline
+Outlier (mis. PM10 = 187) & Dipertahankan; belum diverifikasi ke sumber \\ \hline
+\end{tabular}\end{minipage}\end{center}
+Penghapusan baris tidak lengkap tidak netral. Dari 390 baris yang dibuang, 84 (21,5\%) berkategori BAIK, hampir dua kali proporsinya pada data akhir, dan 138 berasal dari Kelapa Gading. Sebanyak 42 baris sebenarnya memiliki keenam nilai polutan dan hanya kosong pada kolom parameter pencemar kritis.
+
+\subsection{Preprocessing}
+Urutan pada notebook: menyeragamkan nama stasiun, menghapus baris tanpa kategori, menghapus baris yang memiliki nilai kosong, menghapus label tidak konsisten, membuat tanggal, lalu membagi data 80:20. Klasifikasi memakai pembagian berstrata (2.456 latih, 613 uji, seed 42). Untuk klasifikasi, standardisasi z-score di-fit hanya pada data latih:
+
+\begin{equation}
+z = \frac{x-\mu_{\text{latih}}}{\sigma_{\text{latih}}}
+\end{equation}
+Tidak ada nilai yang diimputasi, sehingga pembersihan tidak memakai statistik dari data uji. KNN dan K-Means memakai nilai terstandar (untuk K-Means di-fit pada seluruh data karena tidak ada data uji), sedangkan Naive Bayes dan regresi memakai nilai asli. Untuk regresi, fitur PM2.5 hari sebelumnya hanya dibuat jika tanggal sebelumnya ada di stasiun yang sama (2.927 baris; 2.342 latih, 585 uji, dibagi acak).
+
+\subsection{Regresi/Klasifikasi/Klastering}
+\textbf{K-Means.} Tujuannya mengelompokkan hari berdasarkan pola enam polutan. Fungsi objektifnya:
+
+\begin{equation}
+SSE = \sum_{j}\sum_{x\in C_j}\lVert x-\mu_j\rVert^2
+\end{equation}
+\begin{equation}
+\mu_j = \frac{1}{|C_j|}\sum_{x\in C_j}x
+\end{equation}
+Centroid awal dipilih acak dari titik data, algoritma diulang 10 kali dengan seed 42, dan hasil ber-SSE terkecil diambil. Nilai k = 2 sampai 8 dicoba dengan metode elbow dan silhouette \cite{rousseeuw1987} (Gambar~\ref{fig:pilihk}):
+
+\begin{equation}
+s(i)=\frac{b(i)-a(i)}{\max(a(i),b(i))}
+\end{equation}
+\textbf{Gaussian Naive Bayes.} Dipilih karena fiturnya kontinu. Kelas dengan log-posterior terbesar menjadi prediksi:
+
+\begin{equation}
+\resizebox{0.88\columnwidth}{!}{$\displaystyle \hat{y}=\arg\max_C\Big[\ln P(C)+\sum_j \ln N(x_j;\mu_{Cj},\sigma^2_{Cj})\Big]$}
+\end{equation}
+\begin{equation}
+\resizebox{0.88\columnwidth}{!}{$\displaystyle N(x;\mu,\sigma^2)=\frac{1}{\sqrt{2\pi\sigma^2}}\exp\Big(-\frac{(x-\mu)^2}{2\sigma^2}\Big)$}
+\end{equation}
+Likelihood ditambah 10$^{-300}$ sebelum dilogaritmakan agar nilai yang membulat ke nol tidak menghasilkan log nol.
+
+\textbf{KNN} \cite{cover1967}\textbf{.} Jarak Euclidean pada fitur terstandar, keputusan dengan suara terbanyak; jika seri, dipilih kelas tetangga terdekat.
+
+\begin{equation}
+d(x,x_i)=\sqrt{\sum_j (x_j-x_{ij})^2}
+\end{equation}
+Nilai k ganjil 1--15 dievaluasi dengan 5-fold cross-validation pada data latih saja. Terpilih k = 5 dengan akurasi CV tertinggi, 0,9349 (Gambar~\ref{fig:knncv}). Selisih antar k kecil (0,9267--0,9349). Jika kriterianya F1-macro, k = 1 sedikit lebih tinggi (0,8808 dibanding 0,8742 pada k = 5); k = 5 dipertahankan sesuai notebook.
+
+\begin{center}\includegraphics[width=\columnwidth]{img/knn_cv.png}\captionof{figure}{Akurasi 5-fold CV untuk pemilihan k pada KNN}\label{fig:knncv}\end{center}
+\textbf{Regresi linier berganda.} Model A memakai PM10, SO2, CO, O3, dan NO2 pada hari yang sama; Model B menambahkan PM2.5 hari sebelumnya. Koefisien diperoleh dengan OLS melalui persamaan normal.
+
+\begin{equation}
+\hat{y}=\beta_0+\beta_1x_1+\dots+\beta_px_p
+\end{equation}
+\begin{equation}
+\boldsymbol{\beta}=(X^\top X)^{-1}X^\top y
+\end{equation}
+Asal pilihan desain: algoritma mengikuti materi kuliah dan lingkup tugas; nilai k (klaster dan KNN) berasal dari eksperimen kelompok, dengan kriteria silhouette tertinggi untuk k klaster disarankan AI tools; rincian implementasi (10 kali inisialisasi, rasio 80:20, seed 42) berasal dari saran AI tools dan diterima karena lazim dipakai dan dapat diuji ulang.
+
+\section{Rencana Validasi}
+\subsection{Kriteria Keberhasilan dan Baseline}
+\begin{itemize}
+\item Klasifikasi: F1-macro, akurasi, precision, dan recall. Baseline: selalu menebak SEDANG, serta aturan kategori dari nilai maksimum enam polutan.
+\item Regresi: MAE, RMSE, R$^2$, MAPE. Baseline: rata-rata data latih, serta persistensi (PM2.5 hari ini = PM2.5 kemarin).
+\item Klastering: SSE, silhouette, dan kestabilan antar-inisialisasi (Adjusted Rand Index \cite{hubert1985}).
+\item Solusi dianggap gagal atau belum valid jika tidak lebih baik daripada baseline, atau ada kebocoran label.
+\end{itemize}
+\subsection{Kasus Uji dengan Perhitungan Manual}
+Enam sampel dari data (dua fitur, tanpa standardisasi) dipakai sebagai kasus uji. Sampel uji untuk KNN dan Naive Bayes adalah q = (PM10 40, PM2.5 55).
+
+\begin{center}\begin{minipage}{\columnwidth}\centering\captionof{table}{Data Kasus Uji}\scriptsize\setlength{\tabcolsep}{2pt}
+\begin{tabular}{|>{\raggedright\arraybackslash}p{\dimexpr 0.200\columnwidth-2\tabcolsep-1pt}|>{\raggedright\arraybackslash}p{\dimexpr 0.200\columnwidth-2\tabcolsep-1pt}|>{\raggedright\arraybackslash}p{\dimexpr 0.200\columnwidth-2\tabcolsep-1pt}|>{\raggedright\arraybackslash}p{\dimexpr 0.400\columnwidth-2\tabcolsep-1pt}|}
+\hline
+\textbf{No} & \textbf{PM10} & \textbf{PM2.5} & \textbf{Kelas} \\ \hline
+1 & 30 & 26 & BAIK \\ \hline
+2 & 39 & 49 & BAIK \\ \hline
+3 & 41 & 47 & BAIK \\ \hline
+4 & 64 & 89 & SEDANG \\ \hline
+5 & 53 & 93 & SEDANG \\ \hline
+6 & 52 & 57 & SEDANG \\ \hline
+\end{tabular}\end{minipage}\end{center}
+\begin{itemize}
+\item KNN: jarak q ke enam sampel, k = 3.
+\item Naive Bayes: prior, mean, varians populasi, likelihood, dan posterior q.
+\item Regresi: koefisien PM2.5 terhadap PM10 dari enam sampel, lalu prediksi untuk PM10 = 40.
+\item K-Means: k = 2, centroid awal sampel 1 dan 4, satu iterasi.
+\end{itemize}
+Perhitungan manual dikerjakan kelompok tanpa program dan tanpa AI tools. Berkas hasil: \textbf{{[}isi tautan berkas perhitungan manual{]}}.
+
+\section{Implementasi dengan Piranti Komputasi Modern}
+\subsection{Program dan Repository}
+Repository: \url{https://github.com/Reynadi531/airscope}. Isinya: AirScope\_Jakarta\_simple.ipynb (pipeline utama dan sumber semua gambar) dan validasi.py (kasus uji, baseline, uji 10 seed, uji pembagian waktu, analisis kesalahan, pembandingan scikit-learn). Jalankan notebook dengan Run All, lalu python validasi.py. Seed utama 42; uji pengulangan memakai seed 0--9.
+
+K-Means, Gaussian Naive Bayes, KNN, regresi linier, standardisasi, pembagian data, k-fold, dan semua metrik utama diimplementasikan sendiri dengan NumPy. Pandas dipakai untuk mengolah data, Matplotlib dan Seaborn untuk grafik, numpy.linalg untuk invers matriks. Scikit-learn \cite{pedregosa2011} hanya dipakai sebagai pembanding, di bagian akhir notebook dan di validasi.py.
+
+\subsection{Log Keputusan Penggunaan AI Tools}
+\begin{center}\begin{minipage}{\columnwidth}\centering\captionof{table}{Log Keputusan Penggunaan AI Tools}\scriptsize\setlength{\tabcolsep}{2pt}
+\begin{tabular}{|>{\raggedright\arraybackslash}p{\dimexpr 0.081\columnwidth-2\tabcolsep-1pt}|>{\raggedright\arraybackslash}p{\dimexpr 0.323\columnwidth-2\tabcolsep-1pt}|>{\raggedright\arraybackslash}p{\dimexpr 0.210\columnwidth-2\tabcolsep-1pt}|>{\raggedright\arraybackslash}p{\dimexpr 0.387\columnwidth-2\tabcolsep-1pt}|}
+\hline
+\textbf{No} & \textbf{Keluaran AI tools} & \textbf{Keputusan} & \textbf{Dasar dan bukti} \\ \hline
+1 & Teks analisis menyebut korelasi PM10--PM2.5 = 0,70 & Diubah & Heatmap notebook akhir dan hitung ulang menunjukkan 0,69 \\ \hline
+2 & Kolom max tidak dipakai sebagai fitur & Diterima & Kategori diturunkan dari max; memakainya = kebocoran label \\ \hline
+3 & Median per stasiun dari seluruh data & Tidak dipakai lagi & Notebook akhir menghapus baris tidak lengkap, sehingga tidak ada imputasi \\ \hline
+4 & Gabung SANGAT TIDAK SEHAT ke TIDAK SEHAT & Diterima, tanpa dampak & Satu-satunya sampel sudah terhapus karena tidak lengkap \\ \hline
+5 & k klaster dipilih dari silhouette tertinggi & Diterima & k = 4 (0,239) tertinggi pada k = 2--8 \\ \hline
+\end{tabular}\end{minipage}\end{center}
+\section{Hasil, Validasi, dan Evaluasi}
+\subsection{Verifikasi Kebenaran Perhitungan Program}
+Kolom hasil manual diisi kelompok setelah menghitung sendiri.
+
+\begin{center}\begin{minipage}{\columnwidth}\centering\captionof{table}{Perbandingan Hasil Manual, Program, dan Library}\scriptsize\setlength{\tabcolsep}{2pt}
+\begin{tabular}{|>{\raggedright\arraybackslash}p{\dimexpr 0.355\columnwidth-2\tabcolsep-1pt}|>{\raggedright\arraybackslash}p{\dimexpr 0.161\columnwidth-2\tabcolsep-1pt}|>{\raggedright\arraybackslash}p{\dimexpr 0.242\columnwidth-2\tabcolsep-1pt}|>{\raggedright\arraybackslash}p{\dimexpr 0.242\columnwidth-2\tabcolsep-1pt}|}
+\hline
+\textbf{Kasus uji} & \textbf{Manual} & \textbf{Program} & \textbf{Library} \\ \hline
+KNN: kelas q &  & BAIK & BAIK \\ \hline
+NB: P(BAIK | q) &  & 0,993685 & 0,993685 \\ \hline
+Regresi: $\beta_0$; $\beta_1$ &  & $-$29,3971; 1,9261 & $-$29,3971; 1,9261 \\ \hline
+Regresi: prediksi PM10 = 40 &  & 47,6470 & 47,6470 \\ \hline
+K-Means: centroid 1 &  & (36,67; 40,67) & (36,67; 40,67) \\ \hline
+K-Means: centroid 2 &  & (56,33; 79,67) & (56,33; 79,67) \\ \hline
+\end{tabular}\end{minipage}\end{center}
+Pada data penuh, prediksi Naive Bayes dan KNN program sama dengan scikit-learn pada seluruh 613 data uji. Prediksi regresi Model B berbeda kurang dari 10$^{-11}$ pada seluruh data uji. SSE K-Means program 10.139,3, sedangkan scikit-learn 10.139,5.
+
+\subsection{Validasi Metodologi Evaluasi}
+\begin{center}\begin{minipage}{\columnwidth}\centering\captionof{table}{Checklist Validasi Metodologi Evaluasi}\scriptsize\setlength{\tabcolsep}{2pt}
+\begin{tabular}{|>{\raggedright\arraybackslash}p{\dimexpr 0.418\columnwidth-2\tabcolsep-1pt}|>{\raggedright\arraybackslash}p{\dimexpr 0.164\columnwidth-2\tabcolsep-1pt}|>{\raggedright\arraybackslash}p{\dimexpr 0.418\columnwidth-2\tabcolsep-1pt}|}
+\hline
+\textbf{Butir pemeriksaan} & \textbf{Status} & \textbf{Bukti / alasan} \\ \hline
+Data dibagi sebelum preprocessing; rasio dinyatakan & Sebagian & 80:20 berstrata; penghapusan baris dilakukan sebelum pembagian, tanpa statistik data uji \\ \hline
+Normalisasi, encoding, imputasi di-fit pada data latih & Ya, dengan catatan & Tanpa imputasi; scaler dari data latih. Saat CV, scaler memakai seluruh data latih, bukan per fold \\ \hline
+Tidak ada duplikat di latih dan uji & Ya, dengan catatan & Tidak ada duplikat catatan; 3 baris uji bernilai sama persis dengan data latih dari tanggal lain \\ \hline
+Hyperparameter tanpa data uji & Ya & k KNN dari CV data latih; klastering tanpa data uji \\ \hline
+Dibandingkan dengan baseline & Ya & Tabel hasil klasifikasi dan regresi \\ \hline
+Metrik sesuai sebaran kelas & Ya & F1-macro \\ \hline
+Diulang beberapa seed; rata-rata $\pm$ std & Ya & Seed 0--9 \\ \hline
+Klastering tanpa akurasi; dibandingkan antar-inisialisasi & Ya & ARI rata-rata 0,995 pada 10 seed \\ \hline
+\end{tabular}\end{minipage}\end{center}
+Belum tervalidasi: kebenaran nilai pengukuran di sumber, kinerja pada tahun atau stasiun baru, dan kinerja pada hari yang datanya tidak lengkap, karena baris tersebut dibuang.
+
+\subsection{Hasil dan Analisis Performa}
+Metrik klasifikasi dan regresi:
+
+\begin{equation}
+P=\frac{TP}{TP+FP},\quad R=\frac{TP}{TP+FN}
+\end{equation}
+\begin{equation}
+\resizebox{0.88\columnwidth}{!}{$\displaystyle F1=\frac{2PR}{P+R},\quad F1_{\text{macro}}=\frac{1}{K}\sum_{c=1}^{K}F1_c$}
+\end{equation}
+\begin{equation}
+MAE=\frac1n\sum|y-\hat{y}|,\quad RMSE=\sqrt{\frac1n\sum(y-\hat{y})^2}
+\end{equation}
+\begin{equation}
+R^2=1-\frac{\sum(y-\hat{y})^2}{\sum(y-\bar{y})^2}
+\end{equation}
+\begin{center}\begin{minipage}{\columnwidth}\centering\captionof{table}{Hasil Klasifikasi pada Data Uji}\scriptsize\setlength{\tabcolsep}{2pt}
+\begin{tabular}{|>{\raggedright\arraybackslash}p{\dimexpr 0.273\columnwidth-2\tabcolsep-1pt}|>{\raggedright\arraybackslash}p{\dimexpr 0.182\columnwidth-2\tabcolsep-1pt}|>{\raggedright\arraybackslash}p{\dimexpr 0.182\columnwidth-2\tabcolsep-1pt}|>{\raggedright\arraybackslash}p{\dimexpr 0.182\columnwidth-2\tabcolsep-1pt}|>{\raggedright\arraybackslash}p{\dimexpr 0.182\columnwidth-2\tabcolsep-1pt}|}
+\hline
+\textbf{Model} & \textbf{Akurasi} & \textbf{Precision} & \textbf{Recall} & \textbf{F1-macro} \\ \hline
+Selalu SEDANG & 0,7863 & 0,2621 & 0,3333 & 0,2935 \\ \hline
+Aturan max & 1,0000 & 1,0000 & 1,0000 & 1,0000 \\ \hline
+Naive Bayes & 0,9201 & 0,8526 & 0,8772 & 0,8629 \\ \hline
+KNN k = 5 & 0,9331 & 0,9235 & 0,8322 & 0,8719 \\ \hline
+NB, 10 seed & 0,918$\pm$0,012 & 0,842$\pm$0,021 & 0,892$\pm$0,021 & 0,863$\pm$0,020 \\ \hline
+KNN, 10 seed & 0,937$\pm$0,006 & 0,921$\pm$0,015 & 0,847$\pm$0,015 & 0,880$\pm$0,012 \\ \hline
+\end{tabular}\end{minipage}\end{center}
+\begin{center}\begin{minipage}{\columnwidth}\centering\captionof{table}{Metrik per Kelas}\scriptsize\setlength{\tabcolsep}{2pt}
+\begin{tabular}{|>{\raggedright\arraybackslash}p{\dimexpr 0.135\columnwidth-2\tabcolsep-1pt}|>{\raggedright\arraybackslash}p{\dimexpr 0.288\columnwidth-2\tabcolsep-1pt}|>{\raggedright\arraybackslash}p{\dimexpr 0.192\columnwidth-2\tabcolsep-1pt}|>{\raggedright\arraybackslash}p{\dimexpr 0.192\columnwidth-2\tabcolsep-1pt}|>{\raggedright\arraybackslash}p{\dimexpr 0.192\columnwidth-2\tabcolsep-1pt}|}
+\hline
+\textbf{Model} & \textbf{Kelas} & \textbf{Precision} & \textbf{Recall} & \textbf{F1} \\ \hline
+NB & BAIK & 0,7500 & 0,8824 & 0,8108 \\ \hline
+NB & SEDANG & 0,9577 & 0,9398 & 0,9487 \\ \hline
+NB & TIDAK SEHAT & 0,8500 & 0,8095 & 0,8293 \\ \hline
+KNN & BAIK & 0,9231 & 0,7059 & 0,8000 \\ \hline
+KNN & SEDANG & 0,9366 & 0,9813 & 0,9585 \\ \hline
+KNN & TIDAK SEHAT & 0,9107 & 0,8095 & 0,8571 \\ \hline
+\end{tabular}\end{minipage}\end{center}
+\begin{figure*}[tp]\centering\includegraphics[width=0.34\textwidth]{img/cm_nb.png}\hfil\includegraphics[width=0.34\textwidth]{img/cm_knn.png}\caption{Confusion matrix Naive Bayes (kiri) dan KNN k = 5 (kanan)}\label{fig:cm}\end{figure*}
+KNN sedikit lebih baik daripada Naive Bayes (F1-macro 0,872 vs 0,863; akurasi 0,933 vs 0,920), dan keduanya jauh di atas baseline mayoritas. Selisihnya kecil: pada 10 seed, F1-macro KNN lebih tinggi pada 7 seed dan lebih rendah pada 3 seed. Hasil yang bergantung pada pembagian data ini dapat menjadi salah satu penjelasan mengapa studi terdahulu saling bertentangan \cite{umri2021,riansyah2023,putra2026,nurdalia2023,irwansyah2023}. Jenis kesalahannya berbeda (Gambar~\ref{fig:cm}). Naive Bayes memiliki recall BAIK lebih tinggi (0,88 vs 0,71) tetapi precision lebih rendah (0,75 vs 0,92), artinya lebih banyak hari SEDANG ditebak BAIK. KNN sebaliknya: 20 dari 68 hari BAIK ditebak SEDANG, kemungkinan karena SEDANG mendominasi tetangga di dekat batas kategori. Pada Naive Bayes, asumsi independensi juga tidak terpenuhi (korelasi PM10--PM2.5 0,69).
+
+Namun kedua model \textbf{kalah dari aturan nilai maksimum} (F1-macro 1,000). Hasil sempurna ini wajar, karena kategori memang diturunkan dari nilai maksimum dan baris yang tidak konsisten atau tidak lengkap sudah dihapus. Menurut kriteria keberhasilan di atas, keduanya belum layak menggantikan perhitungan ISPU resmi. Model hanya layak dipandang sebagai studi perbandingan algoritma. Hasil ini juga berarti akurasi tinggi pada studi sejenis yang memakai semua polutan, misalnya 99,13\% pada \cite{hadi2026}, perlu dibaca terhadap aturan tersebut, bukan terhadap tebakan mayoritas.
+
+\begin{center}\begin{minipage}{\columnwidth}\centering\captionof{table}{Hasil Regresi pada Data Uji (split acak)}\scriptsize\setlength{\tabcolsep}{2pt}
+\begin{tabular}{|>{\raggedright\arraybackslash}p{\dimexpr 0.259\columnwidth-2\tabcolsep-1pt}|>{\raggedright\arraybackslash}p{\dimexpr 0.190\columnwidth-2\tabcolsep-1pt}|>{\raggedright\arraybackslash}p{\dimexpr 0.190\columnwidth-2\tabcolsep-1pt}|>{\raggedright\arraybackslash}p{\dimexpr 0.190\columnwidth-2\tabcolsep-1pt}|>{\raggedright\arraybackslash}p{\dimexpr 0.172\columnwidth-2\tabcolsep-1pt}|}
+\hline
+\textbf{Model} & \textbf{MAE} & \textbf{RMSE} & \textbf{R$^2$} & \textbf{MAPE} \\ \hline
+Rata-rata latih & 18,20 & 23,03 & 0,000 & 38,6\% \\ \hline
+Persistensi & 13,40 & 18,36 & 0,364 & 23,0\% \\ \hline
+Model A & 11,17 & 15,80 & 0,529 & 23,9\% \\ \hline
+Model B & 9,62 & 13,10 & 0,676 & 19,3\% \\ \hline
+A, 10 seed & 10,84$\pm$0,43 & 15,37$\pm$0,60 & 0,541$\pm$0,023 & 21,8$\pm$1,5\% \\ \hline
+B, 10 seed & 9,34$\pm$0,36 & 12,74$\pm$0,48 & 0,685$\pm$0,013 & 17,6$\pm$0,8\% \\ \hline
+\end{tabular}\end{minipage}\end{center}
+Kedua model lebih baik daripada rata-rata dan persistensi pada RMSE dan R$^2$; pada MAPE, Model A (23,9\%) sedikit kalah dari persistensi (23,0\%). Menambah PM2.5 kemarin menurunkan RMSE dari 15,80 ke 13,10. Jika koefisien dikalikan simpangan baku fiturnya, PM2.5 kemarin paling besar (10,02), diikuti PM10 (9,39). Keduanya sejalan dengan studi tentang pengaruh PM2.5 hari sebelumnya \cite{wabinyai2026} dan keterkaitan PM10 dengan PM2.5 di Jakarta \cite{istiana2023}. Hasil seed 42 untuk Model B (R$^2$ 0,676) masih dalam satu simpangan baku dari rata-rata 10 seed (0,685$\pm$0,013). Gambar~\ref{fig:regresi} menunjukkan bahwa pada indeks aktual di bawah 20, Model B cenderung menebak terlalu tinggi.
+
+Karena data berupa deret waktu, diuji juga pembagian berdasarkan waktu \cite{roberts2017} (latih sebelum 5 Juli 2025, uji sesudahnya; 2.341 dan 586 baris): Model A R$^2$ 0,676 dan Model B R$^2$ 0,753 (RMSE 10,27), tetap di atas persistensi (R$^2$ 0,456). Hasil ini lebih tinggi daripada split acak, tetapi hanya mencakup satu periode uji (Juli--November 2025), sehingga belum menunjukkan kinerja pada musim lain.
+
+\begin{center}\includegraphics[width=\columnwidth]{img/regresi_model_b.png}\captionof{figure}{PM2.5 aktual vs prediksi Model B pada data uji}\label{fig:regresi}\end{center}
+\textbf{Klastering.} k = 4 memberi SSE 10.139,3 dan silhouette 0,239, tertinggi di antara k = 2 sampai 8 (Gambar~\ref{fig:pilihk}). Pada 10 seed, silhouette tetap 0,239 dan ARI terhadap hasil utama rata-rata 0,995 (terendah 0,959), sehingga hasilnya stabil. Namun silhouette serendah ini berarti klaster saling tumpang tindih, seperti terlihat pada Gambar~\ref{fig:klaster}. Silhouette 0,64 pada \cite{azzahra2025} tidak dapat dijadikan pembanding, karena dihitung per wilayah dan tahun setelah reduksi dimensi UMAP.
+
+\begin{figure*}[tp]\centering\includegraphics[width=0.34\textwidth]{img/elbow.png}\hfil\includegraphics[width=0.34\textwidth]{img/silhouette.png}\caption{Elbow (kiri) dan silhouette (kanan) untuk memilih jumlah klaster}\label{fig:pilihk}\end{figure*}
+\begin{center}\includegraphics[width=\columnwidth]{img/klaster.png}\captionof{figure}{Hasil K-Means pada bidang PM2.5 dan O3}\label{fig:klaster}\end{center}
+\begin{center}\begin{minipage}{\columnwidth}\centering\captionof{table}{Centroid Klaster dalam Satuan Indeks}\scriptsize\setlength{\tabcolsep}{2pt}
+\begin{tabular}{|>{\raggedright\arraybackslash}p{\dimexpr 0.146\columnwidth-2\tabcolsep-1pt}|>{\raggedright\arraybackslash}p{\dimexpr 0.122\columnwidth-2\tabcolsep-1pt}|>{\raggedright\arraybackslash}p{\dimexpr 0.122\columnwidth-2\tabcolsep-1pt}|>{\raggedright\arraybackslash}p{\dimexpr 0.122\columnwidth-2\tabcolsep-1pt}|>{\raggedright\arraybackslash}p{\dimexpr 0.122\columnwidth-2\tabcolsep-1pt}|>{\raggedright\arraybackslash}p{\dimexpr 0.122\columnwidth-2\tabcolsep-1pt}|>{\raggedright\arraybackslash}p{\dimexpr 0.122\columnwidth-2\tabcolsep-1pt}|>{\raggedright\arraybackslash}p{\dimexpr 0.122\columnwidth-2\tabcolsep-1pt}|}
+\hline
+\textbf{Klaster} & \textbf{PM10} & \textbf{PM2.5} & \textbf{SO2} & \textbf{CO} & \textbf{O3} & \textbf{NO2} & \textbf{Hari} \\ \hline
+0 & 49,6 & 84,1 & 34,1 & 20,2 & 51,5 & 18,3 & 328 \\ \hline
+1 & 53,4 & 75,6 & 54,3 & 11,9 & 21,7 & 37,5 & 830 \\ \hline
+2 & 60,5 & 87,2 & 27,1 & 19,4 & 22,2 & 30,5 & 1001 \\ \hline
+3 & 33,1 & 48,6 & 27,6 & 11,0 & 18,2 & 17,5 & 910 \\ \hline
+\end{tabular}\end{minipage}\end{center}
+\begin{itemize}
+\item Klaster 0: O3 tinggi (19\% TIDAK SEHAT), dominan di Kebon Jeruk (44,6\% harinya).
+\item Klaster 1: SO2 dan NO2 tinggi (93\% SEDANG), dominan di Jagakarsa (69,7\%) dan Kelapa Gading (52,6\%).
+\item Klaster 2: PM10 dan PM2.5 tinggi (19\% TIDAK SEHAT), dominan di Bundaran HI (64,7\%) dan Lubang Buaya (49,4\%).
+\item Klaster 3: udara relatif bersih (37,5\% BAIK, tanpa TIDAK SEHAT), tersebar di semua stasiun.
+\end{itemize}
+\subsection{Validasi terhadap Masalah}
+KNN salah pada 41 dari 613 data uji. Sebanyak 38 di antaranya (93\%) memiliki nilai maksimum dalam jarak 5 poin dari batas kategori, sedangkan pada data yang ditebak benar hanya 93 dari 572 (16\%). Jadi kesalahan terutama terjadi di perbatasan.
+
+\begin{center}\begin{minipage}{\columnwidth}\centering\captionof{table}{Contoh Kesalahan KNN}\scriptsize\setlength{\tabcolsep}{2pt}
+\begin{tabular}{|>{\raggedright\arraybackslash}p{\dimexpr 0.536\columnwidth-2\tabcolsep-1pt}|>{\raggedright\arraybackslash}p{\dimexpr 0.214\columnwidth-2\tabcolsep-1pt}|>{\raggedright\arraybackslash}p{\dimexpr 0.250\columnwidth-2\tabcolsep-1pt}|}
+\hline
+\textbf{PM10, PM2.5, SO2, CO, O3, NO2} & \textbf{Aktual} & \textbf{Prediksi} \\ \hline
+11, 50, 13, 5, 46, 10 & BAIK & SEDANG \\ \hline
+24, 40, 19, 8, 11, 30 & BAIK & SEDANG \\ \hline
+68, 98, 38, 14, 22, 40 & SEDANG & TIDAK SEHAT \\ \hline
+\end{tabular}\end{minipage}\end{center}
+Contoh pertama dan ketiga berjarak paling jauh 2 poin dari batas 50 dan 100; contoh kedua berjarak 10 poin dan termasuk kesalahan yang jarang. Pada regresi, PM10 sebagai prediktor kuat masuk akal karena keduanya partikulat. Model kemungkinan gagal pada kejadian ekstrem (data sangat sedikit di atas 100), stasiun baru, perubahan musim yang belum terwakili, atau saat PM10 juga tidak tersedia.
+
+\subsection{Temuan Kesalahan dan Perbaikan}
+\begin{center}\begin{minipage}{\columnwidth}\centering\captionof{table}{Temuan Selama Validasi}\scriptsize\setlength{\tabcolsep}{2pt}
+\begin{tabular}{|>{\raggedright\arraybackslash}p{\dimexpr 0.434\columnwidth-2\tabcolsep-1pt}|>{\raggedright\arraybackslash}p{\dimexpr 0.566\columnwidth-2\tabcolsep-1pt}|}
+\hline
+\textbf{Temuan} & \textbf{Penanganan dan dampak} \\ \hline
+Angka laporan versi sebelumnya berasal dari pipeline lama (imputasi median, KNN k = 3) & Semua angka, tabel, dan gambar diganti dengan hasil notebook akhir; angka yang tidak ada di notebook dihitung ulang dengan validasi.py \\ \hline
+Teks menyebut korelasi 0,70, hasil hitung 0,69 & Teks diperbaiki; angka model tidak berubah \\ \hline
+Penghapusan baris tidak lengkap mengurangi hari BAIK & Dilaporkan sebagai batasan; 42 baris sebenarnya masih dapat dipakai \\ \hline
+k KNN dipilih dengan akurasi, padahal metrik utama F1-macro & F1-macro CV ikut dilaporkan; k = 1 sedikit lebih tinggi daripada k = 5 \\ \hline
+Aturan sederhana mengungguli model & Dilaporkan sebagai batasan; klaim dibatasi \\ \hline
+Split acak pada data waktu berpotensi optimistis & Ditambah uji split waktu; Model B R$^2$ 0,676 $\rightarrow$ 0,753, sehingga tidak terbukti optimistis pada periode ini \\ \hline
+Satu seed tidak cukup untuk membandingkan model & Rata-rata $\pm$ std 10 seed dilaporkan; keunggulan KNN hanya muncul pada 7 dari 10 seed \\ \hline
+\end{tabular}\end{minipage}\end{center}
+\section{Kesimpulan dan Batasan Solusi}
+\begin{itemize}
+\item K-Means menghasilkan empat pola polutan yang stabil antar-inisialisasi; tiga di antaranya dominan di stasiun tertentu, tetapi pemisahan antarklaster lemah (silhouette 0,239).
+\item KNN sedikit lebih baik daripada Naive Bayes (F1-macro 0,872 vs 0,863), tetapi tidak pada semua seed, dan keduanya di bawah aturan ISPU (1,000).
+\item Regresi dengan PM2.5 kemarin mengungguli kedua baseline (R$^2$ sekitar 0,68; 0,75 pada pembagian waktu).
+\end{itemize}
+Keyakinan terhadap kebenaran implementasi tinggi karena hasilnya cocok dengan library. Keyakinan bahwa KNN lebih baik daripada Naive Bayes hanya sedang, karena selisihnya kecil dan tidak konsisten antar seed. Keyakinan terhadap penggunaan nyata rendah: data hanya 23 bulan dan 5 stasiun, nilai berupa indeks, tanpa faktor cuaca, dan hari dengan data tidak lengkap dibuang. Langkah berikutnya: menguji pada data setelah November 2025, menambah fitur cuaca \cite{istiana2023}, dan menangani nilai kosong dengan metode imputasi untuk data kualitas udara \cite{junninen2004} yang di-fit pada data latih.
+
+\section*{Kontribusi Anggota}
+\begin{center}\begin{minipage}{\columnwidth}\centering\captionof{table}{Kontribusi Anggota Kelompok}\scriptsize\setlength{\tabcolsep}{2pt}
+\begin{tabular}{|>{\raggedright\arraybackslash}p{\dimexpr 0.294\columnwidth-2\tabcolsep-1pt}|>{\raggedright\arraybackslash}p{\dimexpr 0.353\columnwidth-2\tabcolsep-1pt}|>{\raggedright\arraybackslash}p{\dimexpr 0.353\columnwidth-2\tabcolsep-1pt}|}
+\hline
+\textbf{Nama / NIM} & \textbf{Kontribusi utama} & \textbf{Tanggung jawab validasi} \\ \hline
+ &  &  \\ \hline
+ &  &  \\ \hline
+ &  &  \\ \hline
+\end{tabular}\end{minipage}\end{center}
+\section*{Tools dan Deklarasi Penggunaan AI}
+Tools: Python, NumPy, Pandas, Matplotlib, Seaborn, scikit-learn (pembanding), Jupyter. Repository project: \url{https://github.com/Reynadi531/airscope}
+
+\textbf{Deklarasi penggunaan AI.} Tool: Claude dan ChatGPT. 
+
+\bibliographystyle{IEEEtran}
+\bibliography{references}
+
+\end{document}
