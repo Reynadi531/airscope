@@ -2,7 +2,9 @@
 
 AirScope Jakarta menganalisis kualitas udara harian di lima stasiun DKI Jakarta dari Januari 2024 hingga November 2025. Proyek ini mengelompokkan pola polutan, menguji klasifikasi Indeks Standar Pencemar Udara (ISPU), dan memperkirakan indeks PM2.5 saat pengukuran hari itu kosong.
 
-[Baca laporan lengkap (PDF)](laporan/main.pdf) · [Notebook ringkas](AirScope_Jakarta_simple.ipynb) · [Notebook lengkap](AirScope_Jakarta.ipynb)
+[Baca laporan lengkap (PDF)](laporan/main.pdf) 
+Link Google Collab : https://colab.research.google.com/drive/1Ppa9Blr6HNtvX__RDN21ZmTkJIRUuWkz?usp=sharing
+
 
 ## Data
 
