@@ -297,7 +297,18 @@ Untuk klasifikasi ISPU, Naive Bayes pada distribusi asli mencapai F1-macro 0,861
 Regresi B berbobot mengurangi MAE sekitar 33\% dibanding persistensi pada periode uji. Penerapannya membutuhkan pengukuran lima polutan hari ini serta PM2.5 hari sebelumnya di stasiun yang sama. Evaluasi mencakup lima stasiun selama 23 bulan dan memakai kembali pengamatan dari eksperimen sebelumnya. Pengujian lanjutan pada periode baru dapat mengukur perubahan pola musiman dan keandalan saat data sensor kosong \cite{junninen2004}.
 
 \section*{Kontribusi Anggota}
-Daftar penulis dan NIM tercantum di halaman pertama. Rincian kontribusi per anggota menunggu konfirmasi kelompok.
+Tabel~\ref{tab:kontribusi} merangkum kontribusi setiap anggota.
+
+\begin{center}\begin{minipage}{\columnwidth}\centering
+\captionof{table}{Kontribusi anggota kelompok}\label{tab:kontribusi}
+\footnotesize\setlength{\tabcolsep}{3pt}
+\begin{tabular}{|>{\raggedright\arraybackslash}p{0.30\columnwidth}|>{\raggedright\arraybackslash}p{0.62\columnwidth}|}
+\hline
+\textbf{Nama (NIM)} & \textbf{Kontribusi} \\ \hline
+Muhammad Shofwan Raditya (101032400091) & Oversampling, K-Means, dan KNN; penulisan bagian metode klasterisasi dan hasilnya; pembuatan grafik \\ \hline
+Reynadi Andreas Presley (101032400028) & Pembersihan data dan regresi linear PM2.5; penulisan bagian dataset, regresi, dan implementasi; skrip validasi dan repositori \\ \hline
+Deo Prima Listiono (101032400015) & Gaussian Naive Bayes dan evaluasi klasifikasi ISPU; penulisan bagian penelitian terkait dan kesimpulan; kasus uji manual \\ \hline
+\end{tabular}\end{minipage}\end{center}
 \section*{Tools dan Deklarasi Penggunaan AI}
 Tools: Python, NumPy, Pandas, Matplotlib, Seaborn, scikit-learn (pembagian data dan verifikasi), Jupyter. Repository project: \url{https://github.com/Reynadi531/airscope}
 
