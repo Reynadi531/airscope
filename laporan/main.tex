@@ -180,31 +180,31 @@ K-Means memilih empat klaster dengan SSE 17.161,10 dan silhouette 0,2491. Pada l
 \caption{Pengamatan latih asli pada bidang PM2.5 dan ozon. Tanda silang menunjukkan centroid hasil pelatihan seimbang.}\label{fig:klaster}
 \end{figure}
 
-\begin{table}[!t]\centering\footnotesize
+\begin{table}[!t]\centering\footnotesize\setlength{\tabcolsep}{3pt}
 \caption{Centroid setelah dikembalikan ke skala indeks}\label{tab:pusat}
-\begin{tabular*}{\columnwidth}{@{\extracolsep{\fill}}crrrrrr@{}}
+\begin{tabular*}{\columnwidth}{@{\extracolsep{\fill}}lrrrrrr@{}}
 \hline
-ID & PM10 & PM2.5 & SO$_2$ & CO & O$_3$ & NO$_2$ \\ \hline
-0 & 52,76 & 73,50 & 55,39 & 12,25 & 21,11 & 38,69 \\
-1 & 49,34 & 84,51 & 33,07 & 20,43 & 53,18 & 18,47 \\
-2 & 33,32 & 49,87 & 26,12 & 10,98 & 18,63 & 17,71 \\
-3 & 59,83 & 86,70 & 27,16 & 19,17 & 22,40 & 30,33 \\ \hline
+Klaster & PM10 & PM2.5 & SO$_2$ & CO & O$_3$ & NO$_2$ \\ \hline
+0 SO$_2$--NO$_2$ tinggi & 52,76 & 73,50 & 55,39 & 12,25 & 21,11 & 38,69 \\
+1 Ozon tinggi & 49,34 & 84,51 & 33,07 & 20,43 & 53,18 & 18,47 \\
+2 Polutan rendah & 33,32 & 49,87 & 26,12 & 10,98 & 18,63 & 17,71 \\
+3 Partikulat tinggi & 59,83 & 86,70 & 27,16 & 19,17 & 22,40 & 30,33 \\ \hline
 \end{tabular*}
 \end{table}
-\begin{table}[!t]\centering\footnotesize
+\begin{table}[!t]\centering\footnotesize\setlength{\tabcolsep}{3pt}
 \caption{Kategori ISPU menurut klaster pada data latih}\label{tab:silang}
-\begin{tabular*}{\columnwidth}{@{\extracolsep{\fill}}crrrrr@{}}
+\begin{tabular*}{\columnwidth}{@{\extracolsep{\fill}}lrrrrr@{}}
 \hline
-ID & Baik & Sedang & Tidak sehat & Asli & Dengan salinan \\ \hline
-0 & 0 & 647 & 51 & 698 & 1.084 \\
-1 & 0 & 189 & 45 & 234 & 522 \\
-2 & 274 & 443 & 0 & 717 & 2.405 \\
-3 & 0 & 683 & 160 & 843 & 1.875 \\ \hline
+Klaster & Baik & Sedang & Tidak sehat & Asli & + salinan \\ \hline
+0 SO$_2$--NO$_2$ tinggi & 0 & 647 & 51 & 698 & 1.084 \\
+1 Ozon tinggi & 0 & 189 & 45 & 234 & 522 \\
+2 Polutan rendah & 274 & 443 & 0 & 717 & 2.405 \\
+3 Partikulat tinggi & 0 & 683 & 160 & 843 & 1.875 \\ \hline
 Total & 274 & 1.962 & 256 & 2.492 & 5.886 \\ \hline
 \end{tabular*}
 \end{table}
 
-Tabel~\ref{tab:pusat} menunjukkan bahwa pusat klaster 0 memiliki SO$_2$ dan NO$_2$ tertinggi, klaster 1 memiliki ozon tertinggi, dan klaster 3 memiliki PM10 serta PM2.5 tertinggi. Klaster 2 memiliki rata-rata terendah pada keenam indeks. Seluruh 274 pengamatan BAIK berada di klaster 2 bersama 443 pengamatan SEDANG (Tabel~\ref{tab:silang}). Kategori SEDANG tersebar di keempat klaster. Pola ini menjelaskan mengapa nomor klaster dan kategori ISPU memerlukan interpretasi berbeda.
+Tabel~\ref{tab:pusat} menunjukkan bahwa pusat klaster 0 (SO$_2$--NO$_2$ tinggi) memiliki SO$_2$ dan NO$_2$ tertinggi, klaster 1 (ozon tinggi) memiliki ozon tertinggi, dan klaster 3 (partikulat tinggi) memiliki PM10 serta PM2.5 tertinggi. Klaster 2 (polutan rendah) memiliki rata-rata terendah pada keenam indeks. Nama tersebut bersifat relatif antarklaster dan bukan kategori ISPU. Seluruh 274 pengamatan BAIK berada di klaster 2 bersama 443 pengamatan SEDANG (Tabel~\ref{tab:silang}). Kategori SEDANG tersebar di keempat klaster. Pola ini menjelaskan mengapa nomor klaster dan kategori ISPU memerlukan interpretasi berbeda.
 
 \subsection{KNN dengan target hasil K-Means}
 \begin{table}[!t]\centering\footnotesize
@@ -228,7 +228,7 @@ Pada oversampling penuh, validasi memilih sembilan tetangga (Gambar~\ref{fig:cv}
 \caption{Rata-rata F1-macro per jumlah tetangga dan rasio oversampling. Setiap lipatan membentuk kembali label acuannya.}\label{fig:cv}
 \end{figure}
 
-Dalam skenario penuh, KNN mereproduksi 588 dari 619 keputusan centroid. Dari 31 kekeliruan, 13 berasal dari klaster 2. Klaster 1 memiliki recall terendah, yakni 62 dari 67 (92,54\%). Gambar~\ref{fig:knn} menunjukkan bahwa tujuh anggota klaster 2 masuk ke klaster 0. Akurasi per stasiun berkisar dari 91,11\% di Jagakarsa (123 dari 135) hingga 100\% di Kelapa Gading (114 dari 114). Pengamatan uji mencakup stasiun yang juga muncul saat pelatihan.
+Dalam skenario penuh, KNN mereproduksi 588 dari 619 keputusan centroid. Dari 31 kekeliruan, 13 berasal dari klaster 2 (polutan rendah). Klaster 1 (ozon tinggi) memiliki recall terendah, yakni 62 dari 67 (92,54\%). Gambar~\ref{fig:knn} menunjukkan bahwa tujuh anggota klaster 2 masuk ke klaster 0 (SO$_2$--NO$_2$ tinggi). Akurasi per stasiun berkisar dari 91,11\% di Jagakarsa (123 dari 135) hingga 100\% di Kelapa Gading (114 dari 114). Pengamatan uji mencakup stasiun yang juga muncul saat pelatihan.
 
 \begin{figure}[!t]\centering
 \includegraphics[width=.92\columnwidth]{img/cm_knn.png}
